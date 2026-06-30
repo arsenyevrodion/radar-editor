@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Редактор поста</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px;
+    font: 16px/1.4 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    background: var(--tg-theme-bg-color, #fff);
+    color: var(--tg-theme-text-color, #000);
+  }
+  label {
+    display: block; margin: 4px 0 6px;
+    font-size: 13px; font-weight: 600;
+    color: var(--tg-theme-hint-color, #888);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  input, textarea {
+    width: 100%; padding: 12px;
+    font: inherit;
+    border: 1px solid var(--tg-theme-hint-color, #ccc);
+    border-radius: 10px;
+    background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+    color: var(--tg-theme-text-color, #000);
+    resize: vertical;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--tg-theme-link-color, #3390ec);
+  }
+  textarea { min-height: 220px; margin-bottom: 14px; }
+  input { margin-bottom: 18px; font-weight: 600; }
+  .hint {
+    font-size: 12px; color: var(--tg-theme-hint-color, #999);
+    margin: -10px 0 16px;
+  }
+  .count { float: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <label>Заголовок</label>
+  <input id="title" type="text" placeholder="Заголовок поста">
+
+  <label>Текст <span class="count" id="bcount"></span></label>
+  <textarea id="body" placeholder="Тело сообщения"></textarea>
+  <div class="hint">Теги и ссылка на источник сохранятся автоматически — их здесь нет.</div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  const qs = new URLSearchParams(location.search);
+  const key = qs.get("key") || "";
+  const titleEl = document.getElementById("title");
+  const bodyEl  = document.getElementById("body");
+  const bcount  = document.getElementById("bcount");
+
+  // данные приходят в base64(UTF-8) чтобы пережить любые символы/эмодзи
+  function b64dec(s) {
+    if (!s) return "";
+    try {
+      const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    } catch (e) { return decodeURIComponent(s); }
+  }
+
+  titleEl.value = b64dec(qs.get("t"));
+  bodyEl.value  = b64dec(qs.get("b"));
+
+  function updateCount() { bcount.textContent = bodyEl.value.length; }
+  bodyEl.addEventListener("input", updateCount);
+  updateCount();
+
+  tg.MainButton.setText("Сохранить");
+  tg.MainButton.show();
+  tg.MainButton.onClick(() => {
+    const payload = JSON.stringify({
+      k: key,
+      t: titleEl.value.trim(),
+      b: bodyEl.value.trim(),
+    });
+    tg.sendData(payload);   // уходит боту как web_app_data, окно закрывается
+  });
+</script>
+</body>
+</html>
