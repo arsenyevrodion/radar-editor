@@ -1,93 +1,169 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <title>Редактор поста</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 14px;
-    font: 16px/1.4 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-    background: var(--tg-theme-bg-color, #fff);
-    color: var(--tg-theme-text-color, #000);
-  }
-  label {
-    display: block; margin: 4px 0 6px;
-    font-size: 13px; font-weight: 600;
-    color: var(--tg-theme-hint-color, #888);
-    text-transform: uppercase; letter-spacing: .03em;
-  }
-  input, textarea {
-    width: 100%; padding: 12px;
-    font: inherit;
-    border: 1px solid var(--tg-theme-hint-color, #ccc);
-    border-radius: 10px;
-    background: var(--tg-theme-secondary-bg-color, #f4f4f5);
-    color: var(--tg-theme-text-color, #000);
-    resize: vertical;
-  }
-  input:focus, textarea:focus {
-    outline: none;
-    border-color: var(--tg-theme-link-color, #3390ec);
-  }
-  textarea { min-height: 220px; margin-bottom: 14px; }
-  input { margin-bottom: 18px; font-weight: 600; }
-  .hint {
-    font-size: 12px; color: var(--tg-theme-hint-color, #999);
-    margin: -10px 0 16px;
-  }
-  .count { float: right; font-variant-numeric: tabular-nums; }
+  :root { color-scheme: light dark; --bg:var(--tg-theme-bg-color,#fbfbfc); --ink:var(--tg-theme-text-color,#202026); --muted:var(--tg-theme-hint-color,#696974); --panel:var(--tg-theme-secondary-bg-color,#ececf1); --accent:var(--tg-theme-link-color,#275ed9); }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); background:var(--bg); font:15px/1.45 system-ui,sans-serif; }
+  main { width:min(100%,760px); margin:auto; padding:24px 18px 36px; }
+  h1 { font-size:clamp(25px,6vw,36px); letter-spacing:-.04em; margin:0 0 22px; }
+  h2 { font-size:21px; margin:0; }
+  h3 { font-size:15px; margin:0; }
+  label { display:grid; gap:5px; font-size:13px; font-weight:650; }
+  input,textarea,select,button { font:inherit; }
+  input,textarea,select { width:100%; min-width:0; border:1px solid color-mix(in srgb,var(--muted) 32%,transparent); border-radius:10px; padding:10px 12px; color:var(--ink); background:var(--bg); }
+  textarea { min-height:160px; resize:vertical; }
+  button { border:0; padding:10px 12px; border-radius:10px; color:var(--ink); background:var(--panel); cursor:pointer; font-weight:650; }
+  button:disabled { opacity:.4; cursor:default; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .fields { display:grid; gap:14px; }
+  .section { margin-top:26px; border-top:1px solid var(--panel); padding-top:18px; }
+  .bar,.actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+  .bar { justify-content:space-between; }
+  .muted,output { color:var(--muted); font-size:13px; }
+  #media { display:grid; gap:8px; padding:0; margin:12px 0; list-style:none; }
+  .item { display:grid; grid-template-columns:58px minmax(0,1fr) auto; align-items:center; gap:9px; background:var(--panel); border-radius:12px; padding:8px; }
+  .tile { display:grid; place-items:center; width:58px; height:48px; border-radius:7px; overflow:hidden; background:var(--bg); font-size:12px; color:var(--muted); }
+  .tile img,.tile video { width:100%; height:100%; object-fit:cover; }
+  .item button { padding:8px; background:var(--bg); }
+  .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .asset-fields { display:grid; gap:8px; grid-template-columns:105px minmax(0,1fr) auto; align-items:end; }
+  .primary { color:var(--tg-theme-button-text-color,#fff); background:var(--tg-theme-button-color,#275ed9); }
+  #status { color:var(--ink); margin:.6em 0; }
+  dialog { max-width:min(440px,calc(100vw - 28px)); border:1px solid var(--panel); border-radius:14px; padding:16px; background:var(--bg); color:var(--ink); }
+  @media(max-width:410px) { .asset-fields { grid-template-columns:100px minmax(0,1fr); } .asset-fields button { grid-column:1/-1; } .item { grid-template-columns:44px minmax(0,1fr) auto; } .tile { width:44px; } .item button { padding:6px; } }
 </style>
 </head>
 <body>
-  <label>Заголовок</label>
-  <input id="title" type="text" placeholder="Заголовок поста">
-
-  <label>Текст <span class="count" id="bcount"></span></label>
-  <textarea id="body" placeholder="Тело сообщения"></textarea>
-  <div class="hint">Теги и ссылка на источник сохранятся автоматически — их здесь нет.</div>
-
+<main>
+<h1>Редактор поста</h1>
+<div class="fields">
+  <label>Заголовок <input id="title" type="text"></label>
+  <label>Описание <textarea id="body"></textarea></label>
+  <div class="bar"><button id="link" type="button">Добавить ссылку в текст</button><output id="count"></output></div>
+  <label>Источник <input id="source" type="url" inputmode="url" placeholder="https://"></label>
+</div>
+<section class="section" aria-labelledby="galleryTitle">
+  <div class="bar"><h2 id="galleryTitle">Галерея</h2><output id="total"></output></div>
+  <ol id="media"></ol>
+  <div class="asset-fields">
+    <label>Тип <select id="type"><option value="photo">Фото</option><option value="video">Видео / GIF</option></select></label>
+    <label>Прямая ссылка <input id="url" type="url" inputmode="url" placeholder="https://"></label>
+    <button id="add" type="button">Добавить</button>
+  </div>
+  <p class="muted">Файлы с устройства можно отправить боту через «Добавить файлы», затем снова открыть редактор.</p>
+</section>
+<p id="status" role="status"></p>
+<button id="save" class="primary" type="button">Сохранить</button>
+</main>
+<dialog id="linkDialog">
+  <form method="dialog" class="fields">
+    <h3>Ссылка в описании</h3>
+    <label>Текст ссылки <input id="label" required></label>
+    <label>Адрес <input id="href" type="url" required></label>
+    <div class="actions"><button id="dismiss" value="cancel" formnovalidate>Отмена</button><button class="primary" value="insert">Вставить</button></div>
+  </form>
+</dialog>
 <script>
-  const tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
-
-  const qs = new URLSearchParams(location.search);
-  const key = qs.get("key") || "";
-  const titleEl = document.getElementById("title");
-  const bodyEl  = document.getElementById("body");
-  const bcount  = document.getElementById("bcount");
-
-  // данные приходят в base64(UTF-8) чтобы пережить любые символы/эмодзи
-  function b64dec(s) {
-    if (!s) return "";
-    try {
-      const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
-      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
-    } catch (e) { return decodeURIComponent(s); }
+  const by = id => document.getElementById(id);
+  const tg = window.Telegram?.WebApp;
+  tg?.ready(); tg?.expand();
+  const encode = new TextEncoder();
+  function decode(value) {
+    if (!value) return "";
+    return new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0)));
   }
-
-  titleEl.value = b64dec(qs.get("t"));
-  bodyEl.value  = b64dec(qs.get("b"));
-
-  function updateCount() { bcount.textContent = bodyEl.value.length; }
-  bodyEl.addEventListener("input", updateCount);
-  updateCount();
-
-  tg.MainButton.setText("Сохранить");
-  tg.MainButton.show();
-  tg.MainButton.onClick(() => {
-    const payload = JSON.stringify({
-      k: key,
-      t: titleEl.value.trim(),
-      b: bodyEl.value.trim(),
-    });
-    tg.sendData(payload);   // уходит боту как web_app_data, окно закрывается
+  function publicUrl(value) {
+    try { const u = new URL(value); return /^https?:$/.test(u.protocol) && !u.username && !u.password; }
+    catch { return false; }
+  }
+  const qs = new URLSearchParams(location.search);
+  let draft;
+  try { draft = JSON.parse(decode(new URLSearchParams(location.hash.slice(1)).get("draft"))); } catch { }
+  const legacy = !draft;
+  draft ||= {key:qs.get("key"),title:decode(qs.get("t")),body:decode(qs.get("b")),source:"",media:[]};
+  const media = draft.media.flatMap((asset,i) => asset.uploaded ? [] : [{...asset,id:i}]);
+  const uploads = draft.media.flatMap((asset,i) => asset.uploaded ? [{...asset,id:i}] : []);
+  for (const id of ["title","body","source"]) by(id).value = draft[id] || "";
+  const notice = message => by("status").textContent=message;
+  function refresh() {
+    by("count").textContent = (by("title").value.length + by("body").value.length) + " знаков";
+    by("total").textContent = media.length + " / 10";
+    by("add").disabled=media.length>=10;
+    const list=by("media");
+    list.replaceChildren();
+    function row(asset,index,uploaded) {
+      const item=document.createElement("li"); item.className="item";
+      const tile=document.createElement("div"); tile.className="tile";
+      tile.textContent=asset.type==="video" ? "Видео" : "Фото";
+      if (publicUrl(asset.url)) {
+        const video=asset.type==="video" && !new URL(asset.url).pathname.toLowerCase().endsWith(".gif");
+        const preview=document.createElement(video?"video":"img");
+        preview.src=asset.url; preview.alt=""; preview.muted=true; preview.preload="metadata";
+        preview.addEventListener("error",()=>preview.remove());
+        tile.append(preview);
+      }
+      const name=document.createElement("div"); name.className="name";
+      name.textContent=(uploaded?"Загружено · ":`${index+1}. `)+(asset.type==="video"?"Видео":"Фото");
+      const actions=document.createElement("div"); actions.className="actions";
+      function button(text,label,action,disabled=false) {
+        const el=document.createElement("button"); el.type="button"; el.textContent=text;
+        el.setAttribute("aria-label",label); el.title=label; el.disabled=disabled;
+        el.onclick=()=>{action();refresh();}; actions.append(el);
+      }
+      if (uploaded) button("+","Добавить в галерею",()=>{uploads.splice(index,1);media.push(asset);},media.length>=10);
+      else {
+        const swap = offset=>{[media[index],media[index+offset]]=[media[index+offset],media[index]];};
+        button("↑","Выше",()=>swap(-1),index===0);
+        button("↓","Ниже",()=>swap(1),index===media.length-1);
+        button("×","Убрать",()=>{media.splice(index,1);});
+      }
+      item.append(tile,name,actions); list.append(item);
+    }
+    media.forEach((asset,i)=>row(asset,i,false));
+    uploads.forEach((asset,i)=>row(asset,i,true));
+  }
+  by("add").onclick=()=>{
+    const url=by("url").value.trim();
+    if (!publicUrl(url)) {notice("Укажи прямую ссылку на файл.");return;}
+    if (media.length>=10) return;
+    media.push({url,type:new URL(url).pathname.toLowerCase().endsWith(".gif")?"video":by("type").value});
+    by("url").value=""; notice(""); refresh();
+  };
+  let selection;
+  by("link").onclick=()=>{
+    const body=by("body");
+    selection=[body.selectionStart,body.selectionEnd];
+    by("label").value=body.value.slice(...selection);by("href").value="";
+    by("linkDialog").returnValue="";by("linkDialog").showModal();
+  };
+  by("linkDialog").addEventListener("close",()=>{
+    if (by("linkDialog").returnValue!=="insert") return;
+    const href=by("href").value.trim();
+    if (!publicUrl(href)) {notice("Проверь адрес ссылки.");return;}
+    by("body").setRangeText(`[${by("label").value}](${href})`,...selection,"end");
+    by("body").focus();refresh();
   });
+  const save=()=>{
+    const t=by("title").value.trim(), b=by("body").value.trim(), s=by("source").value.trim();
+    if (!t) return notice("Введи заголовок.");
+    if (!legacy && (!publicUrl(s) || !media.length))
+      return notice("Укажи источник и добавь хотя бы один файл.");
+    const payload=JSON.stringify(legacy?{k:draft.key,t,b}:{k:draft.key,n:draft.nonce,t,b,s,
+      m:media.map(a=>a.id??{type:a.type,url:a.url})});
+    if (encode.encode(payload).length>4096) return notice("Telegram не примет столько данных. Сократи текст или ссылки.");
+    if (!draft.key || !tg?.sendData) return notice("Открой эту карточку через кнопку в Telegram.");
+    tg.sendData(payload);
+  };
+  by("save").onclick=save;
+  for (const id of ["title","body"]) by(id).addEventListener("input",refresh);
+  if (legacy) { by("galleryTitle").closest("section").hidden=true; by("source").closest("label").hidden=true; }
+  refresh();
 </script>
 </body>
 </html>
